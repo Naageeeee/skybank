@@ -179,7 +179,10 @@
       </section>
       <section class="page-section" id="section-accounts">
         <div class="panel">
-          <div class="panel-head"><h2>My Accounts</h2></div>
+          <div class="panel-head panel-head-wrap">
+            <h2>My Accounts</h2>
+            <div class="account-status">Account Status <span class="status-pill" id="accountStatusValue">&mdash;</span></div>
+          </div>
           <div class="accounts-grid" id="accountsGrid"></div>
         </div>
         <div class="panel">
@@ -252,7 +255,7 @@
       <section class="page-section" id="section-transfer">
         <div class="panel panel-narrow">
           <div class="panel-head"><h2>Transfer Money</h2></div>
-          <form class="transfer-form" id="transferForm">
+          <form class="transfer-form" id="transferForm" novalidate>
             <label>Recipient Name
               <input type="text" id="tfName" placeholder="e.g. Rohit Sharma" required>
               <span class="field-err" id="err-tfName"></span>
@@ -261,9 +264,8 @@
               <input type="text" id="tfAccount" placeholder="9–18 digit account number" required>
               <span class="field-err" id="err-tfAccount"></span>
             </label>
-            <label>IFSC Code
-              <input type="text" id="tfIfsc" placeholder="e.g. MERB0001234" required>
-              <span class="field-err" id="err-tfIfsc"></span>
+            <label>Routing Number (Optional)
+              <input type="text" id="tfRoutingNumber" placeholder="e.g. 021000021">
             </label>
             <label>Amount ($)
               <input type="number" id="tfAmount" placeholder="0.00" min="1" step="0.01" required>
@@ -369,6 +371,15 @@
     <p id="passcodeStatus" class="passcode-status" role="status" aria-atomic="true"></p>
     <button type="submit" id="passcodeSubmit" class="btn-primary">Continue</button>
   </form>
+</div>
+
+<div class="modal modal-sm" id="transferDeniedModal" role="alertdialog" aria-modal="true" aria-labelledby="transferDeniedTitle" aria-describedby="transferDeniedMessage">
+  <div class="modal-head">
+    <h3 id="transferDeniedTitle">Transaction Denied</h3>
+    <button class="modal-close" type="button" data-close aria-label="Close transaction notice">&times;</button>
+  </div>
+  <p class="passcode-hint" id="transferDeniedMessage">Transactions on this account are limited. Please visit your nearest branch in person to verify your account.</p>
+  <button class="btn-primary modal-confirm" type="button" data-close>OK</button>
 </div>
 
 <div class="modal" id="depositModal" role="dialog" aria-modal="true" aria-labelledby="depositTitle">

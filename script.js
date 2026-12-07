@@ -206,6 +206,13 @@
     }
   }
 
+  function renderAccountStatus(status){
+    const indicator = $('#accountStatusValue');
+    indicator.textContent = status === 'blocked' ? 'Blocked' : status === 'unblocked' ? 'Unblocked' : '—';
+    indicator.classList.toggle('failed', status === 'blocked');
+    indicator.classList.toggle('success', status === 'unblocked');
+  }
+
   function applyLedger(ledger){
     const accounts = ledger?.accounts;
     if (!Number.isFinite(accounts?.savings) || !Number.isFinite(accounts?.current) ||
@@ -216,6 +223,7 @@
     state.transactions = ledger.transactions;
     state.ledgerInitialized = true;
     ledgerReady = true;
+    renderAccountStatus(ledger.accountStatus);
     save();
   }
 
@@ -400,6 +408,11 @@
     openModal('passcodeModal', trigger);
   }
 
+  function showTransferDenied(trigger){
+    renderAccountStatus('blocked');
+    openModal('transferDeniedModal', trigger);
+  }
+
   passcodeDigits.forEach((input, index) => {
     input.addEventListener('focus', () => input.select());
     input.addEventListener('input', () => {
@@ -463,6 +476,10 @@
     }
     if (result.error === 'session_expired'){
       showExpiredSession();
+      return;
+    }
+    if (challenge.operation === 'transfer' && result.error === 'account_blocked'){
+      showTransferDenied();
       return;
     }
 
@@ -563,6 +580,7 @@
     button.textContent = 'Saving…';
     form.setAttribute('aria-busy', 'true');
     if (isTransfer){
+      button.classList.add('is-transfer-busy');
       passcodeDigits.forEach(input => { input.disabled = true; });
       showPasscodeStatus('Saving your transfer…');
     }
@@ -581,6 +599,7 @@
       postingMoney = false;
       button.disabled = false;
       button.textContent = oldLabel;
+      if (isTransfer) button.classList.remove('is-transfer-busy');
       form.removeAttribute('aria-busy');
     }
 
@@ -598,10 +617,17 @@
       renderLedger();
       renderNotifications();
       showToast(notification.title, notification.body);
+      if (isTransfer) goToSection('transactions');
       return;
     }
     if (result.error === 'session_expired'){
       showExpiredSession();
+      return;
+    }
+    if (isTransfer && result.error === 'account_blocked'){
+      retrySubmissions.delete(key);
+      resetPasscode();
+      showTransferDenied();
       return;
     }
     if (result.error === 'authorization_required'){
@@ -802,33 +828,66 @@
       authorizedMoneyModal.grant, notification);
   });
 
-  $('#transferForm').addEventListener('submit', e => {
+  $('#transferForm').addEventListener('submit', async e => {
     e.preventDefault();
+    const form = e.currentTarget;
+    const button = form.querySelector('button[type="submit"]');
+    if (postingMoney || button.disabled) return;
+
+    const label = button.textContent;
+    button.disabled = true;
+    button.classList.add('is-transfer-busy');
+    button.textContent = 'Checking account…';
+    form.setAttribute('aria-busy', 'true');
+    let availability;
+    try {
+      availability = await session.getTransferAvailability();
+    } catch {
+      availability = { ok: false, error: 'unavailable' };
+    } finally {
+      button.disabled = false;
+      button.classList.remove('is-transfer-busy');
+      button.textContent = label;
+      form.removeAttribute('aria-busy');
+    }
+
+    if (availability.error === 'session_expired'){
+      showExpiredSession();
+      return;
+    }
+    if (!$('#section-transfer').classList.contains('active')) return;
+    if (availability.accountStatus === 'blocked'){
+      showTransferDenied(button);
+      return;
+    }
+    if (!availability.ok || availability.accountStatus !== 'unblocked'){
+      showToast('Could not check your account', 'Please try again in a moment.', 'error');
+      return;
+    }
+    renderAccountStatus('unblocked');
     if (!checkLedger()) return;
     const name = $('#tfName').value.trim();
     const account = $('#tfAccount').value.trim();
-    const ifsc = $('#tfIfsc').value.trim();
+    const routingNumber = $('#tfRoutingNumber').value;
     const amount = Number($('#tfAmount').value);
     const remarks = $('#tfRemarks').value.trim();
     let valid = true;
     const setErr = (id, msg) => { $('#err-' + id).textContent = msg; if (msg) valid = false; };
     setErr('tfName', name.length < 2 ? 'Enter the recipient\'s full name.' : '');
     setErr('tfAccount', !/^\d{9,18}$/.test(account) ? 'Enter a valid 9–18 digit account number.' : '');
-    setErr('tfIfsc', !/^[A-Za-z]{4}0[A-Z0-9]{6}$/.test(ifsc) ? 'Enter a valid IFSC code (e.g. MERB0001234).' : '');
     setErr('tfAmount', (!Number.isFinite(amount) || amount <= 0) ? 'Enter a valid amount.' : '');
-    if (!valid) return;
+    if (!valid || !form.reportValidity()) return;
 
-    const form = e.currentTarget;
     const entry = {
       type: 'transfer', amount, description: remarks, recipientName: name,
-      recipientAccount: account, bankCode: ifsc.toUpperCase()
+      recipientAccount: account, routingNumber
     };
     const notification = {
       type: 'info', icon: 'send', title: 'Transfer successful',
       body: `${fmtMoney(amount)} sent to ${name}.`
     };
     requestPasscode(grant => void submitMoney(form, entry, grant, notification),
-      e.submitter || form.querySelector('button[type="submit"]'), 'transfer', 'transfer');
+      button, 'transfer', 'transfer');
   });
 
   function unreadCount(){ return state.notifications.filter(n => n.unread).length; }

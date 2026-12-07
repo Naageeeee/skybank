@@ -66,6 +66,10 @@
     return requestForSession({ action: 'transactions', legacyBalances });
   }
 
+  function getTransferAvailability() {
+    return requestForSession({ action: 'transferAvailability' });
+  }
+
   function postTransaction(entry, grant) {
     return requestForSession({ action: 'postTransaction', entry, grant });
   }
@@ -101,6 +105,7 @@
     getProfile: () => getSession()?.profile ?? null,
     verifyPasscode,
     getTransactions,
+    getTransferAvailability,
     postTransaction,
     consumeSignedOutNotice
   });
