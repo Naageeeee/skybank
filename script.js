@@ -837,7 +837,7 @@
     const label = button.textContent;
     button.disabled = true;
     button.classList.add('is-transfer-busy');
-    button.textContent = 'Checking account…';
+    button.textContent = 'Transferring…';
     form.setAttribute('aria-busy', 'true');
     let availability;
     try {
