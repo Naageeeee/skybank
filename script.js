@@ -172,19 +172,40 @@
   });
 
   $('#collapseBtn').addEventListener('click', () => $('#sidebar').classList.toggle('collapsed'));
-  $('#mobileNavToggle').addEventListener('click', () => {
+  const mobileNavToggle = $('#mobileNavToggle');
+  mobileNavToggle.addEventListener('click', () => {
+    closeNotifPanel();
     $('#sidebar').classList.add('mobile-open'); $('#sidebarScrim').classList.add('show');
+    mobileNavToggle.setAttribute('aria-expanded', 'true');
   });
-  function closeMobileSidebar(){ $('#sidebar').classList.remove('mobile-open'); $('#sidebarScrim').classList.remove('show'); }
+  function closeMobileSidebar(){
+    $('#sidebar').classList.remove('mobile-open'); $('#sidebarScrim').classList.remove('show');
+    mobileNavToggle.setAttribute('aria-expanded', 'false');
+  }
   $('#sidebarScrim').addEventListener('click', closeMobileSidebar);
   $('#logoutBtn').addEventListener('click', e => {
     e.preventDefault();
     loader.navigate('index.html', 'Signing out…', session.signOut);
   });
 
+  const mobileHeader = window.matchMedia('(max-width: 860px)');
+  const mobileDateFormat = new Intl.DateTimeFormat('en-GB', {
+    weekday: 'short', day: '2-digit', month: 'short'
+  });
+  const mobileTimeFormat = new Intl.DateTimeFormat('en-US', {
+    hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true
+  });
   function tickClock(){
     const now = new Date();
-    $('#pageDateTime').textContent = now.toLocaleString('en-IN', {
+    const clock = $('#pageDateTime');
+    if (mobileHeader.matches){
+      const { weekday, day, month } = Object.fromEntries(
+        mobileDateFormat.formatToParts(now).map(({ type, value }) => [type, value])
+      );
+      clock.textContent = `${weekday}, ${day} ${month}. ${mobileTimeFormat.format(now)}`;
+      return;
+    }
+    clock.textContent = now.toLocaleString('en-IN', {
       weekday: 'short', year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit'
     });
   }
@@ -345,7 +366,6 @@
 
   const overlay = $('#modalOverlay');
   const appShell = $('.app-shell');
-  const mobileNavToggle = $('#mobileNavToggle');
   const passcodeForm = $('#passcodeForm');
   const passcodeDigits = $$('.passcode-digits input', passcodeForm);
   const passcodeStatus = $('#passcodeStatus');
@@ -365,7 +385,6 @@
     modal.classList.add('show');
     overlay.classList.add('show');
     appShell.inert = true;
-    mobileNavToggle.inert = true;
     (modal.querySelector('form input:not([readonly]), form select') || modal.querySelector('[data-close]')).focus();
   }
 
@@ -378,7 +397,6 @@
     $$('.modal').forEach(m => m.classList.remove('show'));
     overlay.classList.remove('show');
     appShell.inert = false;
-    mobileNavToggle.inert = false;
     if (modalTrigger?.isConnected) modalTrigger.focus();
     modalTrigger = null;
   }
