@@ -588,33 +588,36 @@ a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible
   .sidebar-scrim.show{ display:block; }
   .sidebar-collapse-btn{ display:none; }
   .topbar{
+    --mobile-header-button-size:44px;
+    --mobile-header-button-gap:8px;
     display:grid;
     grid-template-columns:minmax(0, 1fr) auto;
-    grid-template-areas:"title actions" "search profile" "clock clock";
-    gap:8px;
+    grid-template-areas:"heading heading" "search profile";
+    row-gap:8px;
+    column-gap:16px;
     padding:12px 16px 10px;
-    border-bottom:0;
   }
-  .topbar-left, .topbar-right{ display:contents; }
-  .page-title{ grid-area:title; font-size:clamp(17px, 5vw, 20px); line-height:1.15; }
-  .topbar-actions{ grid-area:actions; justify-self:end; gap:8px; }
-  .topbar-actions .icon-btn{ width:44px; height:44px; flex:none; }
+  .topbar-left{
+    grid-area:heading;
+    min-width:0;
+    padding-inline-end:calc(3 * (var(--mobile-header-button-size) + var(--mobile-header-button-gap)));
+  }
+  .topbar-right{ display:contents; }
+  .page-title{ font-size:clamp(17px, 5vw, 20px); line-height:1.15; }
+  .page-datetime{ font-size:clamp(9px, 2.8vw, 11.5px); }
+  .topbar-actions{ grid-area:heading; justify-self:end; gap:var(--mobile-header-button-gap); }
+  .topbar-actions .icon-btn{ width:var(--mobile-header-button-size); height:var(--mobile-header-button-size); flex:none; }
   .topbar-divider{ display:none; }
   .topbar-search{ grid-area:search; min-width:0; max-width:none; min-height:44px; padding:8px 10px; }
   .topbar-search svg{ flex:none; }
   .topbar-search input{ min-width:0; width:0; font-size:16px; text-overflow:ellipsis; }
+  .topbar-search input::placeholder{ font-size:clamp(10px, calc(5vw - 6px), 14px); }
   .search-suggestions{ right:auto; width:min(340px, calc(100vw - 32px)); overflow-wrap:anywhere; }
-  .topbar .user-chip{ grid-area:profile; justify-self:start; gap:8px; min-width:0; max-width:min(44vw, 160px); }
+  .topbar .user-chip{ grid-area:profile; justify-self:end; gap:8px; min-width:0; max-width:min(36vw, 150px); }
   .topbar .avatar{ width:32px; height:32px; }
   .topbar .user-chip-text{ min-width:0; }
   .topbar .user-name, .topbar .user-sub{ overflow:hidden; white-space:nowrap; text-overflow:ellipsis; }
   .topbar .user-sub{ font-size:10px; }
-  .page-datetime{
-    grid-area:clock;
-    margin:0 -16px;
-    padding:8px 16px 0;
-    border-top:1px solid var(--border);
-  }
   .content{ padding: 20px 16px; }
   .profile-grid{ grid-template-columns:1fr; }
   .profile-fields{ grid-template-columns: 1fr; }

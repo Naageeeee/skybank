@@ -1112,6 +1112,12 @@
   }
 
   const searchInput = $('#globalSearch');
+  const desktopSearchPlaceholder = searchInput.placeholder;
+  function updateSearchPlaceholder(){
+    searchInput.placeholder = mobileHeader.matches ? 'Search transactions…' : desktopSearchPlaceholder;
+  }
+  updateSearchPlaceholder();
+  mobileHeader.addEventListener?.('change', updateSearchPlaceholder);
   const suggestBox = $('#searchSuggestions');
   const SEARCHABLE_SECTIONS = Object.entries(TITLES).map(([key, label]) => ({ key, label }));
   searchInput.addEventListener('input', () => {
